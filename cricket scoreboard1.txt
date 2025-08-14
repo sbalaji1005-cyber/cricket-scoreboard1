@@ -1,0 +1,145 @@
+import java.util.*;
+
+public class CricketScoreboard {
+    static class Player {
+        String name;
+        int runs;
+        boolean isOut;
+
+        Player(String name) {
+            this.name = name;
+            this.runs = 0;
+            this.isOut = false;
+        }
+
+        void addRuns(int runs) {
+            this.runs += runs;
+        }
+
+        void getOut() {
+            this.isOut = true;
+        }
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        // Get team names
+        System.out.print("Enter Team 1 Name: ");
+        String team1 = sc.nextLine();
+        System.out.print("Enter Team 2 Name: ");
+        String team2 = sc.nextLine();
+
+        // Get player names for Team 1 (batting team)
+        Player[] players = new Player[11];
+        System.out.println("\nEnter " + team1 + " Player Names:");
+        for (int i = 0; i < 11; i++) {
+            System.out.print("Player " + (i + 1) + ": ");
+            String name = sc.nextLine();
+            players[i] = new Player(name);
+        }
+
+        int currentPlayerIndex = 0;
+        int nextPlayerIndex = 1;
+        int runs = 0;
+        int wickets = 0;
+
+        int overs = 0;
+        int balls = 0;
+        String bowlerName = "";
+
+        while (wickets < 10) {
+            // Ask for bowler at start of over
+            if (balls == 0) {
+                System.out.print("\nEnter Bowler Name from " + team2 + ": ");
+                bowlerName = sc.nextLine();
+            }
+
+            System.out.println("\nOver: " + overs + "." + balls +
+                    " | Striker: " + players[currentPlayerIndex].name +
+                    " | Non-Striker: " + players[nextPlayerIndex].name +
+                    " | Bowler: " + bowlerName);
+            System.out.print("Enter runs scored (0, 1, 2, 3, 4, 6), 'w' for wicket, or 'end' to end innings: ");
+            String input = sc.nextLine();
+
+            // === End innings option ===
+            if (input.equalsIgnoreCase("end")) {
+                System.out.println("\nInnings Ended by User.");
+                break;
+            }
+
+            if (input.equalsIgnoreCase("w")) {
+                players[currentPlayerIndex].getOut();
+                wickets++;
+                System.out.println(players[currentPlayerIndex].name + " is OUT!");
+
+                currentPlayerIndex = getNextAvailablePlayer(players, nextPlayerIndex);
+                if (currentPlayerIndex == -1) break; // No players left
+            } else {
+                try {
+                    int score = Integer.parseInt(input);
+                    if (score == 0 || score == 1 || score == 2 || score == 3 || score == 4 || score == 6) {
+                        players[currentPlayerIndex].addRuns(score);
+                        runs += score;
+
+                        // Change strike on odd runs
+                        if (score % 2 != 0) {
+                            int temp = currentPlayerIndex;
+                            currentPlayerIndex = nextPlayerIndex;
+                            nextPlayerIndex = temp;
+                        }
+                    } else {
+                        System.out.println("Invalid run input. Please enter 0,1,2,3,4,6.");
+                        continue; // Skip ball count increment for invalid input
+                    }
+                } catch (NumberFormatException e) {
+                    System.out.println("Invalid input. Please enter a valid number, 'w', or 'end'.");
+                    continue; // Skip ball count increment
+                }
+            }
+
+            // Ball tracking
+            balls++;
+            if (balls == 6) {
+                overs++;
+                balls = 0;
+                // Swap strike at end of over
+                int temp = currentPlayerIndex;
+                currentPlayerIndex = nextPlayerIndex;
+                nextPlayerIndex = temp;
+                System.out.println("=== End of Over " + overs + " ===");
+            }
+
+            displayScoreboard(players, runs, wickets, currentPlayerIndex, nextPlayerIndex, overs, balls, team1, team2, bowlerName);
+        }
+
+        System.out.println("\nGame Over!");
+        System.out.println("Final Score: " + runs + "/" + wickets + " in " + overs + "." + balls + " overs");
+        sc.close();
+    }
+
+    private static int getNextAvailablePlayer(Player[] players, int n) {
+        for (int i = 0; i < players.length; i++) {
+            if (!players[i].isOut && i != n) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static void displayScoreboard(Player[] players, int runs, int wickets,
+                                          int c, int n, int overs, int balls,
+                                          String team1, String team2, String bowler) {
+        System.out.println("\n=== Current Scoreboard ===");
+        System.out.println(team1 + " vs " + team2);
+        System.out.println("Score: " + runs + "/" + wickets + " in " + overs + "." + balls + " overs");
+        System.out.println("Bowler: " + bowler + "\n");
+
+        System.out.println("Player\tRuns\tStatus");
+        String statusStriker = players[c].isOut ? "OUT" : "Not Out";
+        String statusNonStriker = players[n].isOut ? "OUT" : "Not Out";
+
+        System.out.println(players[c].name + "\t" + players[c].runs + "\t" + statusStriker);
+        System.out.println(players[n].name + "\t" + players[n].runs + "\t" + statusNonStriker);
+    }
+}
